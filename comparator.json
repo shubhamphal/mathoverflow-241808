@@ -1,0 +1,16 @@
+{
+  "challenge_module": "Challenge",
+  "solution_module": "Solution",
+  "theorem_names": [
+    "Mathoverflow241808.mathoverflow_241808",
+    "Mathoverflow241808.infinite_capitulationKernel_equiv",
+    "Mathoverflow241808.finite_rank_capitulationKernel",
+    "Mathoverflow241808.capitulationKernel_equiv_cohomology"
+  ],
+  "permitted_axioms": [
+    "propext",
+    "Quot.sound",
+    "Classical.choice"
+  ],
+  "enable_nanoda": true
+}

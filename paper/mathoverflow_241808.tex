@@ -1,0 +1,359 @@
+\documentclass[11pt,reqno]{amsart}
+
+\usepackage[T1]{fontenc}
+\usepackage[utf8]{inputenc}
+\usepackage{lmodern}
+\usepackage{amsmath,amssymb,amsthm,mathtools}
+\usepackage{array}
+\usepackage[expansion=false]{microtype}
+\usepackage{booktabs}
+\usepackage[margin=1.1in]{geometry}
+\usepackage[hidelinks]{hyperref}
+
+\setlength{\emergencystretch}{1.5em}
+\raggedbottom
+
+\newtheorem{theorem}{Theorem}[section]
+\newtheorem{proposition}[theorem]{Proposition}
+\newtheorem{lemma}[theorem]{Lemma}
+\newtheorem{corollary}[theorem]{Corollary}
+\newtheorem{question}[theorem]{Question}
+
+\theoremstyle{remark}
+\newtheorem{remark}[theorem]{Remark}
+
+\newcommand{\leandus}{\textunderscore\allowbreak}
+\newcommand{\leandecl}[2]{{\let\_\leandus\texttt{#1}} (line~#2)}
+\newcommand{\N}{\mathbb{N}}
+\newcommand{\Z}{\mathbb{Z}}
+\newcommand{\Q}{\mathbb{Q}}
+\newcommand{\R}{\mathbb{R}}
+\newcommand{\C}{\mathbb{C}}
+\newcommand{\F}{\mathbb{F}}
+\newcommand{\Cl}{\mathrm{Cl}}
+\newcommand{\Frac}{\mathrm{Frac}}
+\newcommand{\ord}{\mathrm{ord}}
+\newcommand{\im}{\mathrm{im}}
+\newcommand{\id}{\mathrm{id}}
+\newcommand{\pfrak}{\mathfrak{P}}
+\newcommand{\qfrak}{\mathfrak{Q}}
+\newcommand{\tfrak}{\mathfrak{T}}
+\newcommand{\mfrak}{\mathfrak{m}}
+
+\title[Infinite Capitulation Kernels in Extensions of Dedekind Domains]{Infinite Capitulation Kernels in Quadratic Extensions\\of Dedekind Domains}
+
+\author{Shubham Milind Phal}
+\author{Gemini (Google DeepMind)}
+\date{December 2026}
+
+\subjclass[2020]{Primary 11R29, 13F05; Secondary 11G05, 13B22, 14H52}
+\keywords{Dedekind domain, ideal class group, capitulation kernel, unramified quadratic extension, Galois cohomology of units, elliptic Dedekind domain, Lean~4 formalization}
+
+\begin{document}
+
+\begin{abstract}
+Let $D$ be a Dedekind domain with fraction field $K$, let $L / K$ be a finite field extension, and let $E$ be the integral closure of $D$ in $L$. The capitulation kernel of $E / D$ is the kernel of the natural ideal-extension map $\Cl(D) \to \Cl(E)$ between ideal class groups. Answering Question~241808 posed by B.~L.~Weiss on MathOverflow in 2016, we construct a characteristic-zero Dedekind domain $D$ (not a field, with perfect fraction field $K$) and a quadratic extension $L / K$ whose integral closure $E$ is an everywhere unramified Dedekind domain over $D$ with capitulation kernel isomorphic to $\bigoplus_{n \in \N} \Z / 2\Z$. The ring $D$ is obtained by localizing $\R[X, Y] / (Y^2 - X^3 - X)$ on the real elliptic curve $W : Y^2 = X^3 + X$ at a sequence of irreducible real quadratics $X^2 + t_k^2 X + 1$ ($t_k \in (0, 1)$) whose associated complex points $Q_k = (a_k, i t_k a_k) \in W(\C)$ satisfy $\overline{Q_k} = Q_k + (0, 0)$ and are $\Z$-linearly independent in $W(\C)$. Localizing at the first $N$ quadratics yields, for every $N \ge 0$, a finitely generated $\R$-algebra Dedekind domain whose capitulation kernel in $L = K(i)$ is isomorphic to $(\Z / 2\Z)^N$ of order $2^N$. All results are completely formalized in Lean~4 over Mathlib.
+\end{abstract}
+
+\maketitle
+
+\section{Introduction and Main Results}\label{sec:intro}
+
+\subsection{Background and problem statement}
+Let $D$ be a Dedekind domain with field of fractions $K$, let $L / K$ be a finite field extension, and let $E$ be the integral closure of $D$ in $L$. Extension of fractional ideals along $D \hookrightarrow E$ induces a canonical homomorphism of ideal class groups
+\[
+j_{E / D} : \Cl(D) \longrightarrow \Cl(E), \qquad [I] \longmapsto [I E].
+\]
+An ideal class $[I] \in \Cl(D)$ \emph{capitulates} in $E$ if $I E$ is principal, and $\ker(j_{E / D}) \le \Cl(D)$ is the \emph{capitulation kernel}. For rings of integers of number fields, capitulation is central to class field theory---from Hilbert's Theorem~94~\cite{Hilbert1897} and Artin's transfer reduction~\cite{Artin1929} to cohomological studies such as Cornell and Rosen~\cite{CornellRosen1988}---and $\ker(j_{E / D})$ is always finite because $\Cl(D)$ is finite.
+
+For general Dedekind domains, class groups are arbitrary: Claborn~\cite{Claborn1965,Claborn1966} proved that every abelian group occurs as $\Cl(D)$, Leedham-Green~\cite{LeedhamGreen1972} realized every abelian group as $\Cl(E)$ for a separable quadratic extension of a principal ideal domain $D$, and Rosen~\cite{Rosen1973,Rosen1976} and Clark~\cite{Clark2009} realized every abelian group via elliptic Dedekind domains. Whereas Leedham-Green's construction concentrates all complexity in the cokernel of $j_{E / D}$, the complementary question for $\ker(j_{E / D})$ was posed by B.~L.~Weiss in June 2016~\cite{MO241808}.
+
+\begin{question}[Weiss~\cite{MO241808}]\label{q:weiss}
+Let $D$ be a Dedekind domain with (perfect) field of fractions $K$, let $L$ be a finite extension of $K$, and let $E$ be the integral closure of $D$ in $L$. Can the capitulation kernel $\ker(\Cl(D) \to \Cl(E))$ be infinite?
+\end{question}
+
+As observed in~\cite{MO241808}, an infinite capitulation kernel satisfies stringent simultaneous constraints. By Galois descent of Samuel~\cite{Samuel1964} and Fossum~\cite[Chapter~IV, Theorem~16.1]{Fossum1973}, when $L / K$ is finite Galois with group $G$, $\ker(j_{E / D})$ embeds into $H^1(G, E^\times)$; hence $\ker(j_{E / D})$ is annihilated by $|G|$ (forcing $\Cl(D)$ to have infinitely generated bounded-exponent torsion) and $E^\times$ cannot be finitely generated (indeed $E^\times / (k')^\times$ must have infinite rank whenever $H^1(G, (k')^\times) = 1$). Moreover, puncturing a genus-zero real curve such as $\R[X, Y] / (X^2 + Y^2 - 1)$ at infinitely many conjugate pairs of complex points merely adds free $\Z[G]$-summands to $E^\times / \C^\times$, whose $H^1$ vanishes by Shapiro's lemma, leaving $|H^1(G, E^\times)| \le 2$.
+
+\subsection{Main results}
+We resolve Question~\ref{q:weiss} affirmatively, already for an everywhere unramified quadratic extension in characteristic zero, and compute the capitulation kernel up to group isomorphism. For a commutative ring $E$ with an involution $\sigma : E \xrightarrow{\sim} E$ ($\sigma^2 = \id_E$), set
+\[
+Z^1(\sigma, E^\times) = \{u \in E^\times : u \, \sigma(u) = 1\}, \qquad B^1(\sigma, E^\times) = \{\sigma(v) v^{-1} : v \in E^\times\},
+\]
+and $H^1(\sigma, E^\times) = Z^1(\sigma, E^\times) / B^1(\sigma, E^\times)$ (\leandecl{normOneSubgrp}{53}, \leandecl{coboundarySubgrp}{74}, \leandecl{UnitCohom}{78}).
+
+\begin{proposition}[Quadratic Galois descent; cf.~\cite{Samuel1964}, {\cite[Theorem~16.1]{Fossum1973}}]\label{prop:descent}
+Let $D \subseteq E$ be a torsion-free extension of Dedekind domains with $2 \in D^\times$, $j \in E$ satisfying $j^2 = -1$ and $E = D + D j$, and an involution $\sigma : E \xrightarrow{\sim} E$ fixing $D$ and sending $j \mapsto -j$. There is a canonical group isomorphism $\ker(\Cl(D) \to \Cl(E)) \xrightarrow{\sim} H^1(\sigma, E^\times)$ (\leandecl{capitulationKernel\_equiv\_cohomology}{5399}) sending $[I]$ with $I E = \gamma E$ ($\gamma \ne 0$) to $[u]$ where $\sigma(\gamma) = u \gamma$.
+\end{proposition}
+
+To make $H^1(\sigma, E^\times)$ infinite, we localize the coordinate ring $D_0 = \R[X, Y] / (Y^2 - X^3 - X)$ of the real elliptic curve $W : Y^2 = X^3 + X$, with complexification $E_0 = \C[X, Y] / (Y^2 - X^3 - X)$. Using the real $2$-torsion point $T = (0, 0) \in W(\R)[2]$, every $t \in (0, 1)$ gives a non-real point
+\[
+Q_t = (a_t, b_t) \in W(\C) \setminus W(\R), \qquad a_t = \frac{-t^2 + i \sqrt{4 - t^4}}{2}, \quad b_t = i t a_t,
+\]
+satisfying the twisted conjugation identity $\overline{Q_t} = Q_t + T$ in $W(\C)$. Since $2 T = O$, both $2(Q_{t_0} - \overline{Q_{t_0}})$ and $(Q_{t_k} - \overline{Q_{t_k}}) - (Q_{t_0} - \overline{Q_{t_0}})$ are principal divisors yielding norm-one units $w_{k_0}, u_{k_0, k} \in Z^1(\sigma, E^\times)$, while choosing each $t_n \in (0, 1)$ transcendental over $F_n = \Q(i, \{t_k, \sqrt{4 - t_k^4} : k < n\})$ makes $(Q_{t_n})_{n \in \N}$ strictly $\Z$-linearly independent and prevents nontrivial $\F_2$-combinations from becoming coboundaries. For any $J \subseteq \N$, let $S_J \subset D_0$ be the multiplicative submonoid generated by $\{X^2 + t_k^2 X + 1 : k \in J\}$, and set $D_J = S_J^{-1} D_0$, $K_J = \Frac(D_J)$, and $L_J = K_J(i)$.
+
+\begin{theorem}[Localized elliptic capitulation kernel; \leandecl{capitulationKernelEquivJ}{5359}]\label{thm:master}
+For every $J \subseteq \N$, $D_J$ is a characteristic-zero Dedekind domain that is not a field, $[L_J : K_J] = 2$, the integral closure $E_J$ of $D_J$ in $L_J$ is canonically isomorphic to $S_J^{-1} E_0 \cong D_J[i]$ (hence is an unramified Dedekind domain over $D_J$), and
+\[
+\ker\bigl(\Cl(D_J) \longrightarrow \Cl(E_J)\bigr) \;\cong\; \bigoplus_{k \in J} \Z / 2\Z.
+\]
+\end{theorem}
+
+Specializing Theorem~\ref{thm:master} to $J = \N$ and $J = \{0, \dots, N - 1\}$ gives our main exported theorems.
+
+\begin{theorem}[Countably infinite kernel; \leandecl{infinite\_capitulationKernel\_equiv}{5449}]\label{thm:inf}
+There exist a characteristic-zero Dedekind domain $D$ (not a field), its perfect fraction field $K$, and a quadratic extension $L / K$ ($\dim_K L = 2$) whose integral closure $E$ of $D$ in $L$ is a torsion-free Dedekind domain over $D$ satisfying $\ker(\Cl(D) \to \Cl(E)) \cong \bigoplus_{n \in \N} \Z / 2\Z$.
+\end{theorem}
+
+\begin{theorem}[Arbitrary finite $2$-rank; \leandecl{finite\_rank\_capitulationKernel}{5422}]\label{thm:fin}
+For every $N \in \N$, there exist a finitely generated $\R$-algebra Dedekind domain $D$ of characteristic zero (not a field), its fraction field $K$, and a quadratic extension $L / K$ ($\dim_K L = 2$) whose integral closure $E$ of $D$ in $L$ is a Dedekind domain satisfying $\ker(\Cl(D) \to \Cl(E)) \cong (\Z / 2\Z)^N$ of exact order $2^N$.
+\end{theorem}
+
+For $N = 2$, Theorem~\ref{thm:fin} recovers $\Z / 2\Z \times \Z / 2\Z$ as noted in~\cite{MO241808}; for $N = 0$, $D_0$ itself has trivial capitulation kernel in $E_0$.
+
+\begin{corollary}[Resolution of MathOverflow~241808; \leandecl{mathoverflow\_241808}{5471}]\label{cor:mo}
+There exist a Dedekind domain $D$ with fraction field $K$ and a finite extension $L / K$, with integral closure $E$ of $D$ in $L$ torsion-free over $D$, such that $\ker(\Cl(D) \to \Cl(E))$ is infinite.
+\end{corollary}
+
+The proof is completely algebraic, avoiding complex uniformization and scheme theory: Section~\ref{sec:descent} proves Proposition~\ref{prop:descent} via explicit Hilbert-90 generators; Section~\ref{sec:formal} proves strict $\Z$-independence of $(Q_n)_{n \in \N}$ via formal Laurent poles in $\Frac(F_n[[z]])$ (cf.~\cite[Chapter~IV]{Silverman2009}); Section~\ref{sec:coord} establishes the ideal arithmetic of $D_0$ and $E_0$ and the point embedding $W(\C) \hookrightarrow \Cl(E_0)$; Section~\ref{sec:main} constructs the explicit cocycles $w_{k_0}$ and $u_{k_0, k}$ and proves Theorem~\ref{thm:master}; and Section~\ref{sec:lean} records concluding remarks and the Lean~4 verification.
+
+\section{Unramified Quadratic Galois Descent}\label{sec:descent}
+
+Let $D \subseteq E$ be an injective extension of Dedekind domains with $2 \in D^\times$, $j \in E$ satisfying $j^2 = -1$ and $E = D + D j$, and an involution $\sigma : E \xrightarrow{\sim} E$ fixing $D$ and sending $j \mapsto -j$.
+
+\begin{lemma}[Projection, ideal descent, and exponent two]\label{lem:proj}
+Under the hypotheses above:
+\begin{enumerate}
+\item If $z = a + b j$ ($a, b \in D$), then $a = 2^{-1}(z + \sigma(z))$ and $b = 2^{-1}(-j z + \sigma(-j z))$; in particular $z \in D$ if and only if $\sigma(z) = z$.
+\item Every $\sigma$-stable ideal $J \triangleleft E$ ($\sigma(J) \subseteq J$) satisfies $(J \cap D) E = J$ (\leandecl{map\_comap\_eq\_of\_sigma\_le}{137}), and every ideal $I \triangleleft D$ satisfies $(I E) \cap D = I$.
+\item Every $x \in H^1(\sigma, E^\times)$ satisfies $x^2 = 1$ (\leandecl{unitCohom\_sq\_eq\_one}{82}), $j \in E^\times$ with $j^{-1} = -j$, and $-1 = \sigma(j) j^{-1} \in B^1(\sigma, E^\times)$ (\leandecl{neg\_one\_mem\_coboundary}{93}).
+\end{enumerate}
+\end{lemma}
+
+\begin{proof}
+(1) Since $\sigma(a + b j) = a - b j$ and $-j z = b - a j$, adding each to its $\sigma$-image gives $2 a$ and $2 b$; if $\sigma(z) = z$, then $2 b = -j z + j z = 0$, so $b = 0$ and $z = a \in D$.
+
+(2) Clearly $(J \cap D) E \subseteq J$. Conversely, for $z = a + b j \in J$, both $z$ and $w = -j z$ lie in $J$, so~(1) and $2^{-1} \in D$ give $a, b \in J \cap D$ and $z \in (J \cap D) E$. For $I \triangleleft D$, we have $I E = \{p + q j : p, q \in I\}$ since $j^2 = -1$; any $c = p + q j \in (I E) \cap D$ satisfies $2 c = c + \sigma(c) = 2 p$, whence $c = p \in I$.
+
+(3) If $u \in Z^1(\sigma, E^\times)$, then $\sigma(u) = u^{-1}$, so $u^2 = \sigma(u^{-1})(u^{-1})^{-1} \in B^1(\sigma, E^\times)$. From $j(-j) = -j^2 = 1$ we get $j^{-1} = -j$ and $\sigma(j) j^{-1} = (-j)(-j) = -1$.
+\end{proof}
+
+\begin{proof}[Proof of Proposition~\ref{prop:descent}]
+We construct $\Psi$ as in \leandecl{capitulationEquivCohom}{298}. Represent a class in $\ker(\Cl(D) \to \Cl(E))$ by a nonzero integral ideal $I \triangleleft D$, so $I E = \gamma E$ with $\gamma \in E \setminus \{0\}$. Since $\sigma(I E) = I E$, there is a unique $u \in E$ with $\sigma(\gamma) = u \gamma$ (\leandecl{cocycle\_quot\_unique}{207}); applying $\sigma$ yields $\gamma = u \sigma(u) \gamma$, so $u \in Z^1(\sigma, E^\times)$. If $r I_1 = s I_2$ ($r, s \in D \setminus \{0\}$) and $I_k E = \gamma_k E$ with $\sigma(\gamma_k) = u_k \gamma_k$, then $r \gamma_1 v = s \gamma_2$ for some $v \in E^\times$; applying $\sigma$ gives $r u_1 \gamma_1 \sigma(v) = u_2 r \gamma_1 v$, hence $u_1^{-1} u_2 = \sigma(v) v^{-1} \in B^1(\sigma, E^\times)$. Thus the map $\Psi([I]) = [u]$ (\leandecl{capitulationToCohomFun}{256}; see also \leandecl{capitulationToCohomFun\_spec}{274}) is independent of both $I$ and $\gamma$, and it is multiplicative since $(I_1 I_2) E = (\gamma_1 \gamma_2) E$ with $\sigma(\gamma_1 \gamma_2) = (u_1 u_2) \gamma_1 \gamma_2$.
+
+For injectivity, if $u = \sigma(v) v^{-1}$ ($v \in E^\times$), then $\delta = \gamma v^{-1}$ satisfies $\sigma(\delta) = u \gamma \sigma(v)^{-1} = \delta$, so $\delta \in D$ by Lemma~\ref{lem:proj}(1), and Lemma~\ref{lem:proj}(2) gives $I = (I E) \cap D = ((\delta D) E) \cap D = \delta D$. For surjectivity, let $u \in Z^1(\sigma, E^\times)$. If $u = -1$, then $[u] = 1 = \Psi(1)$ by Lemma~\ref{lem:proj}(3). If $u \ne -1$, set $\gamma = 1 + \sigma(u) \ne 0$; then $\sigma(\gamma) = 1 + u = u(\sigma(u) + 1) = u \gamma$, so $J = \gamma E$ is $\sigma$-stable, $I = J \cap D \ne 0$ satisfies $I E = \gamma E$ by Lemma~\ref{lem:proj}(2), and $\Psi([I]) = [u]$.
+\end{proof}
+
+\section{Formal-Pole Arithmetic and Independent Twisted Points}\label{sec:formal}
+
+Consider the short Weierstrass curve $W : Y^2 = X^3 + X$ (\leandecl{wCurve}{467}), which is smooth over every characteristic-zero field $F$ (\leandecl{wCurve\_nonsingular\_of\_eq}{487}): $2 y = 0$ and $3 x^2 + 1 = 0$ with $y^2 = x^3 + x$ force $2 x = 3(x^3 + x) - x(3 x^2 + 1) = 0$ and $1 = 0$. Let $\mathcal{L}_F = \Frac(F[[z]])$.
+
+\begin{lemma}[Formal-pole addition]\label{lem:pole}
+Let $F$ be a field of characteristic zero.
+\begin{enumerate}
+\item (\leandecl{sqrtOneAddX4}{539}, \leandecl{sqrtOneAddX4\_sq}{546}.) There exists $g \in F[[z]]$ with $g(0) = 1$ and $g^2 = 1 + z^4$, defining $P_{\mathrm{gen}} = (z^{-2}, z^{-3} g) \in W(\mathcal{L}_F)$.
+\item (\leandecl{HasFormalPole}{597}, \leandecl{hasFormalPole\_double}{638}, \leandecl{hasFormalPole\_add\_of\_ne}{715}.) Say $P \in W(\mathcal{L}_F)$ has \emph{pole parameter} $c \in F^\times$ if $P = (z^{-2} f_x, z^{-3} f_y)$ with $f_x, f_y \in F[[z]]$, $f_x(0) = c^{-2}$, and $f_y(0) = c^{-3}$. If $P$ has parameter $c$, then $2 P$ has parameter $2 c$; if $P_1, P_2$ have parameters $c_1, c_2$ with $c_1 \ne c_2$ and $c_1 + c_2 \ne 0$, then $P_1 + P_2$ has parameter $c_1 + c_2$.
+\item (\leandecl{hasFormalPole\_nsmul}{806}.) For every integer $m \ge 1$, $m P_{\mathrm{gen}}$ has parameter $m \in F^\times$ and does not lie in the image of $W(F) \hookrightarrow W(\mathcal{L}_F)$.
+\end{enumerate}
+\end{lemma}
+
+\begin{proof}
+(1) Defining $g_0 = 1$ and $g_d = \frac{1}{2}\bigl(\delta_{d, 4} - \sum_{r = 1}^{d - 1} g_r g_{d - r}\bigr)$ for $d \ge 1$ gives $g = \sum_{d \ge 0} g_d z^d$ with $g(0) = 1$ and $g^2 = 1 + z^4$, so $(z^{-3} g)^2 = (z^{-2})^3 + z^{-2}$.
+
+(2) For $P = (z^{-2} f_x, z^{-3} f_y)$ of parameter $c$, $(2 f_y)(0) = 2 c^{-3} \ne 0$, so $2 f_y \in F[[z]]^\times$, the tangent slope is $z^{-1} f_\lambda$ with $f_\lambda = (3 f_x^2 + z^4)(2 f_y)^{-1}$ and $f_\lambda(0) = 3 / (2 c)$, and $2 P = (z^{-2} \tilde{f}_x, z^{-3} \tilde{f}_y)$ with $\tilde{f}_x = f_\lambda^2 - 2 f_x$ and $\tilde{f}_y = -(f_\lambda(\tilde{f}_x - f_x) + f_y)$ satisfies $\tilde{f}_x(0) = \frac{9}{4 c^2} - \frac{2}{c^2} = (2 c)^{-2}$ and $\tilde{f}_y(0) = -\bigl(\frac{3}{2 c}(-\frac{3}{4 c^2}) + c^{-3}\bigr) = (2 c)^{-3}$. For $P_1, P_2$ of parameters $c_1, c_2$ with $c_1 \ne c_2$ and $c_1 + c_2 \ne 0$, $(f_{x, 1} - f_{x, 2})(0) = c_1^{-2} - c_2^{-2} \ne 0$, so $f_\lambda = (f_{y, 1} - f_{y, 2})(f_{x, 1} - f_{x, 2})^{-1} \in F[[z]]$ has $f_\lambda(0) = (c_1^2 + c_1 c_2 + c_2^2) / (c_1 c_2 (c_1 + c_2))$, and $\tilde{f}_x = f_\lambda^2 - f_{x, 1} - f_{x, 2}$, $\tilde{f}_y = -(f_\lambda(\tilde{f}_x - f_{x, 1}) + f_{y, 1})$ satisfy
+\[
+\tilde{f}_x(0) = \frac{(c_1^2 + c_1 c_2 + c_2^2)^2 - (c_1^2 + c_2^2)(c_1 + c_2)^2}{c_1^2 c_2^2 (c_1 + c_2)^2} = \frac{1}{(c_1 + c_2)^2},
+\]
+whence $\tilde{f}_x(0) - c_1^{-2} = -c_2(2 c_1 + c_2) / (c_1^2 (c_1 + c_2)^2)$ and $\tilde{f}_y(0) = (c_1 + c_2)^{-3}$.
+
+(3) Since $P_{\mathrm{gen}}$ has parameter $1$ (\leandecl{hasFormalPole\_gen}{621}), part~(2) gives $2 P_{\mathrm{gen}}$ parameter $2$ and inductively $(n + 1) P_{\mathrm{gen}} = n P_{\mathrm{gen}} + P_{\mathrm{gen}}$ parameter $n + 1$ for all $n \ge 2$. If $m P_{\mathrm{gen}} = (r_x, r_y)$ with $r_x \in F$, then $f_x = r_x z^2$ in $F[[z]]$, contradicting $f_x(0) = m^{-2} \ne 0$.
+\end{proof}
+
+\begin{corollary}[Transcendental non-torsion; \leandecl{transcendental\_point\_nsmul\_not\_in\_subfield}{1060}]\label{cor:nontors}
+If $F \subseteq \C$ is a subfield and $(a, b) \in W(\C)$ has $a$ transcendental over $F$, then $m \cdot (a, b) \notin W(F)$ for every integer $m \ge 1$.
+\end{corollary}
+
+\begin{proof}
+Set $F[W] = F[X, Y] / (Y^2 - X^3 - X)$ and $F(W) = \Frac(F[W])$. For any field extension $M / F$ and $(\alpha, \beta) \in W(M)$ with $\alpha$ transcendental over $F$, the $F$-algebra map $F[W] \to M$, $(X, Y) \mapsto (\alpha, \beta)$, is injective (\leandecl{coordEvalAlgHom\_injective}{1014}): if $p(\alpha) + q(\alpha) \beta = 0$, then $p^2 = q^2 (X^3 + X)$ in $F[X]$, and comparing residue mod $2$ of degrees forces $p = q = 0$. Since $z^{-2} \in \mathcal{L}_F$ is transcendental over $F$ (\leandecl{zElem\_inv\_sq\_transcendental}{938}), we get $F$-embeddings $F(W) \hookrightarrow \C$ and $F(W) \hookrightarrow \mathcal{L}_F$ mapping $(X, Y)$ to $(a, b)$ and $P_{\mathrm{gen}}$. Thus $m \cdot (a, b) = R \in W(F)$ lifts to $m (X, Y) = R$ in $W(F(W))$ and pushes to $m P_{\mathrm{gen}} = R$ in $W(\mathcal{L}_F)$, contradicting Lemma~\ref{lem:pole}(3).
+\end{proof}
+
+Recursively define the countable subfield $F_n = \Q(i, \{t_k, s_k : 0 \le k < n\}) \subseteq \C$, where $s_k = \sqrt{4 - t_k^4} > 0$, and choose $t_n \in (0, 1) \subset \R$ transcendental over $F_n$ (\leandecl{exists\_transcendental\_in\_Ioo}{1284}, \leandecl{tSeq}{1377}, \leandecl{sSeq}{1412}), using uncountability of $(0, 1)$ against countability of $F_n[X] \setminus \{0\}$. Set
+\[
+a_n = \frac{-t_n^2 + i s_n}{2}, \qquad b_n = i t_n a_n, \qquad Q_n = (a_n, b_n), \qquad T = (0, 0)
+\]
+(\leandecl{aSeq}{1461}, \leandecl{bSeq}{1464}, \leandecl{qPt}{1555}, \leandecl{tPt}{1561}); note $(t_n)$ is injective (\leandecl{tSeq\_injective}{1443}).
+
+\begin{lemma}[Twisted points and $\Z$-independence]\label{lem:qpt}
+For every $n \in \N$:
+\begin{enumerate}
+\item $a_n + \overline{a_n} = -t_n^2$, $a_n \overline{a_n} = 1$, $(X - a_n)(X - \overline{a_n}) = X^2 + t_n^2 X + 1$, $a_n \ne \overline{a_n}$, $a_n, b_n \ne 0$, and $\{a_m, \overline{a_m}\} \cap \{a_n, \overline{a_n}\} = \emptyset$ for $m \ne n$ (\leandecl{aSeq\_disjoint}{1522});
+\item $Q_n, \overline{Q_n} \in W(\C)$ with $\overline{Q_n} = Q_n + T$ and $-\overline{Q_n} = -Q_n + T$ (\leandecl{bSeq\_sq}{1541}, \leandecl{qBarPt\_eq\_qPt\_add\_tPt}{1586});
+\item $a_n$ is transcendental over $F_n$ (\leandecl{aSeq\_transcendental}{1602}), $(Q_n)_{n \in \N}$ is $\Z$-linearly independent in $W(\C)$ (\leandecl{qPt\_linear\_independent}{2028}), and any relation $\sum_{k = 0}^{M - 1} r_k Q_k + r_t T = O$ ($r_k, r_t \in \Z$) forces $r_k = 0$ for all $k < M$ and $2 \mid r_t$ (\leandecl{qPt\_tPt\_relation}{2074}).
+\end{enumerate}
+\end{lemma}
+
+\begin{proof}
+(1) Clearly $\overline{a_n} = (-t_n^2 - i s_n)/2$, giving $a_n + \overline{a_n} = -t_n^2$, $a_n \overline{a_n} = (t_n^4 + s_n^2)/4 = 1$, $a_n - \overline{a_n} = i s_n \ne 0$, and $\mathrm{Re}(a_n) = \mathrm{Re}(\overline{a_n}) = -t_n^2 / 2$, which distinguishes different indices since $t_n > 0$.
+
+(2) Here $b_n^2 = -t_n^2 a_n^2 = (a_n + \overline{a_n}) a_n^2 = a_n^3 + a_n$. The chord through $(a_n, b_n)$ and $(0, 0)$ has slope $\lambda = b_n / a_n = i t_n$, third abscissa $x_3 = \lambda^2 - a_n = -t_n^2 - a_n = \overline{a_n}$, and reflected ordinate $-\lambda x_3 = -i t_n \overline{a_n} = \overline{b_n}$, giving $Q_n + T = \overline{Q_n}$, and negating with $-T = T$ gives $-\overline{Q_n} = -Q_n + T$.
+
+(3) If $0 \ne q(X) \in F_n[X]$ vanished at $a_n$, observe that $m(X) = X^2 + U^2 X + 1 \in F_n(U)[X]$ is irreducible (for nonzero $f, g \in F_n[U]$, $\deg(U^2 f g) > \deg(f^2 + g^2)$) and cannot divide $q(X)$ (if $d(U) q(X) = m(X) \sum_j s_j(U) X^j$ with $d \ne 0$, taking $B = \max_j \deg s_j$ forces $\deg d = B + 2$, and then $d q_k = s_{k - 2} + U^2 s_{k - 1} + s_k$ gives $s_k = 0$ inductively). Clearing denominators in a Bezout relation between $m$ and $q$ in $F_n(U)[X]$ and evaluating at $(U, X) = (t_n, a_n)$ yields a nonzero polynomial in $F_n[U]$ vanishing at $t_n$, impossible. Hence if $\sum_{k = 0}^n r_k Q_k = O$ with $r_n \ne 0$, then $|r_n| Q_n = \mp \sum_{k < n} r_k Q_k \in W(F_n)$, contradicting Corollary~\ref{cor:nontors}. Finally, doubling $\sum_{k < M} r_k Q_k + r_t T = O$ kills $r_t T$, giving $r_k = 0$ for all $k$ and then $2 \mid r_t$ since $T \ne O$.
+\end{proof}
+
+\section{Ideal Arithmetic in \texorpdfstring{$D_0 = \R[W]$}{D0 = R[W]} and \texorpdfstring{$E_0 = \C[W]$}{E0 = C[W]}}\label{sec:coord}
+
+For a characteristic-zero field $F$, write $F[W] = F[X, Y] / (Y^2 - X^3 - X)$, a free $F[X]$-module of rank~$2$ with basis $\{1, y\}$ satisfying $y^2 = x^3 + x$.
+
+\begin{lemma}[Coordinate rings and units; \leandecl{wCoord\_isDedekindDomain}{2173}, \leandecl{E0\_units\_eq\_C}{2663}]\label{lem:coord}
+For every characteristic-zero field $F$, $F[W]$ is a Dedekind domain. In particular, $D_0 = \R[W]$ and $E_0 = \C[W]$ (\leandecl{D0}{2452}, \leandecl{E0}{2453}) are Dedekind domains with $E_0 = D_0 \oplus D_0 i$ (\leandecl{E0\_decomp}{2623}), complex-conjugation involution $\sigma_0$ fixing $x, y$ and sending $i \mapsto -i$ (\leandecl{sigma0}{2575}), and $E_0^\times = \C^\times$.
+\end{lemma}
+
+\begin{proof}
+Since $X^3 + X$ is squarefree of degree $3$, $F[W]$ is a Noetherian integral domain integral over the PID $F[X]$. Every nonzero prime $\pfrak \triangleleft F[W]$ contains the nonzero norm $p^2 - q^2(X^3 + X)$ of any nonzero $p(x) + q(x) y \in \pfrak$, so $\pfrak \cap F[X]$ and hence $\pfrak$ are maximal. If $\alpha = (p(x) + q(x) y)/d(x) \in \Frac(F[W])$ ($d \ne 0$) is integral over $F[X]$, so are its trace $2 p / d$ and norm $(p^2 - q^2(X^3 + X))/d^2$; as $2 \in F^\times$ and $X^3 + X$ is squarefree, $d \mid p$ and $d \mid q$, so $\alpha \in F[W]$. Finally, any $u = p(x) + q(x) y \in E_0^\times$ has $p^2 - q^2(X^3 + X) \in \C^\times$; parity of degrees forces $q = 0$ and $\deg p = 0$.
+\end{proof}
+
+Each $P = (a, b) \in W(\C)$ defines a maximal ideal $\mfrak_{(a, b)} = (x - a, y - b) \triangleleft E_0$ satisfying $\sigma_0(\mfrak_{(a, b)}) = \mfrak_{(\overline{a}, \overline{b})}$ (\leandecl{ptIdeal\_map\_sigma0}{2878}) and $\mfrak_{(a, b)} \mfrak_{(a, -b)} = (x - a) E_0$, and the map $\Phi : W(\C) \hookrightarrow \Cl(E_0)$ sending $O \mapsto 1$ and $(a, b) \mapsto [\mfrak_{(a, b)}]$ is an injective group homomorphism. For each $k \in \N$, set $p_k = x^2 + t_k^2 x + 1$, $\ell_k = y - i t_k x \in E_0 \setminus \{0\}$ (\leandecl{ellElem}{3061}), $\tfrak = \mfrak_{(0, 0)}$, and the four maximal ideals over $p_k$ (\leandecl{prSlot}{2935}):
+\[
+\pfrak_k = \mfrak_{(a_k, b_k)}, \qquad \pfrak_k^- = \mfrak_{(a_k, -b_k)}, \qquad \overline{\pfrak_k} = \mfrak_{(\overline{a_k}, \overline{b_k})}, \qquad \overline{\pfrak_k^-} = \mfrak_{(\overline{a_k}, -\overline{b_k})},
+\]
+all pairwise distinct and distinct from $\tfrak$ by Lemma~\ref{lem:qpt}(1) (\leandecl{prSlot\_injective}{2967}, \leandecl{prSlot\_ne\_prT}{2983}), with $\sigma_0$ exchanging $\pfrak_k \leftrightarrow \overline{\pfrak_k}$ and $\pfrak_k^- \leftrightarrow \overline{\pfrak_k^-}$ (\leandecl{prSlot\_map\_sigma0}{2997}).
+
+\begin{lemma}[Prime factorizations and exponent relation]\label{lem:fact}
+For every $k \in \N$:
+\begin{enumerate}
+\item (\leandecl{span\_xE0}{3052}, \leandecl{span\_ellElem}{3098}.) In $E_0$, $(x) = \tfrak^2$, $(x - a_k) = \pfrak_k \pfrak_k^-$, $(x - \overline{a_k}) = \overline{\pfrak_k} \, \overline{\pfrak_k^-}$, $(p_k) = \pfrak_k \pfrak_k^- \overline{\pfrak_k} \, \overline{\pfrak_k^-}$, and $(\ell_k) = \tfrak \pfrak_k \overline{\pfrak_k^-}$.
+\item (\leandecl{ideal\_eq\_prod\_prSlot}{3267}, \leandecl{principal\_prSlot\_relation}{3300}.) If $g \in E_0 \setminus \{0\}$ and $\mathcal{K} \subset \N$ is finite with $g E_0 = \prod_{k \in \mathcal{K}} \pfrak_k^{c_k} (\pfrak_k^-)^{c_k'} \overline{\pfrak_k}^{d_k} (\overline{\pfrak_k^-})^{d_k'}$ ($c_k, c_k', d_k, d_k' \in \N$), then $c_k - c_k' + d_k - d_k' = 0$ for all $k \in \mathcal{K}$ and $\sum_{k \in \mathcal{K}} (d_k + d_k')$ is even.
+\end{enumerate}
+\end{lemma}
+
+\begin{proof}
+(1) Only $(\ell_k)$ requires checking: $\ell_k = y - i t_k x$ vanishes at $(0, 0)$, $(a_k, b_k)$, and $(\overline{a_k}, -\overline{b_k})$, so pairwise coprimality yields $(\ell_k) \subseteq \tfrak \pfrak_k \overline{\pfrak_k^-}$ and $(\sigma_0(\ell_k)) \subseteq \tfrak \overline{\pfrak_k} \pfrak_k^-$. Since $\ell_k \sigma_0(\ell_k) = y^2 + t_k^2 x^2 = x p_k$ (\leandecl{ellElem\_mul\_sigma0}{3085}), the product of the two inclusions is an equality $\tfrak^2 \pfrak_k \pfrak_k^- \overline{\pfrak_k} \, \overline{\pfrak_k^-}$, and Dedekind ideal cancellation gives $(\ell_k) = \tfrak \pfrak_k \overline{\pfrak_k^-}$.
+
+(2) Applying $\Phi^{-1}$ to $1 = [g E_0]$ yields $\sum_{k \in \mathcal{K}} ((c_k - c_k') Q_k + (d_k - d_k') \overline{Q_k}) = O$ in $W(\C)$. Rewriting via $\overline{Q_k} = Q_k + T$ and $-\overline{Q_k} = -Q_k + T$ (Lemma~\ref{lem:qpt}(2)) gives $\sum_{k \in \mathcal{K}} (c_k - c_k' + d_k - d_k') Q_k + \bigl(\sum_{k \in \mathcal{K}} (d_k + d_k')\bigr) T = O$, and Lemma~\ref{lem:qpt}(3) concludes.
+\end{proof}
+
+\section{Localized Elliptic Domains and the Capitulation Kernel}\label{sec:main}
+
+Fix any $J \subseteq \N$, let $S_J \subset D_0$ be the multiplicative submonoid generated by $\{p_k : k \in J\}$ (\leandecl{sMon}{3444}), and set $D_J = S_J^{-1} D_0$, $E_J' = S_J^{-1} E_0$, $K_J = \Frac(D_J)$, and $L_J = \Frac(E_J')$ (\leandecl{DJ}{3533}, \leandecl{EJ}{3534}, \leandecl{KJ}{3535}, \leandecl{LJ}{3536}).
+
+\begin{lemma}[Structure of $D_J \subseteq E_J'$]\label{lem:dj}
+For every $J \subseteq \N$:
+\begin{enumerate}
+\item $D_J$ and $E_J'$ are Dedekind domains (\leandecl{instIsDedekindDJ}{3544}, \leandecl{instIsDedekindEJ}{3547}) with $\mathrm{char}(D_J) = 0$ (\leandecl{charZero\_DJ}{3581}), $2 \in D_J^\times$ (\leandecl{isUnit\_two\_DJ}{3689}), and $D_J$ not a field (\leandecl{not\_isField\_DJ}{3588}); for $J = \{0, \dots, N - 1\}$, $D_J$ is a finitely generated $\R$-algebra (\leandecl{finiteType\_DJ\_range}{3973}).
+\item $D_J \hookrightarrow E_J'$ is injective with $E_J' = D_J + D_J i$ (\leandecl{EJ\_span\_DJ}{3678}), involution $\sigma_J$ fixing $D_J$ and negating $i$ (\leandecl{sigmaJ}{3646}), and $[L_J : K_J] = 2$ (\leandecl{finrank\_KJLJ}{3853}).
+\item The integral closure $E_J$ of $D_J$ in $L_J$ is $D_J$-isomorphic to $E_J'$ (\leandecl{integralClosureEquivEJ}{3856}), hence is a Dedekind domain (\leandecl{isDedekind\_intClosure}{3889}) with $\ker(\Cl(D_J) \to \Cl(E_J)) \cong H^1(\sigma_J, (E_J')^\times)$ (\leandecl{kerEquivKerEJ}{3941}).
+\end{enumerate}
+\end{lemma}
+
+\begin{proof}
+(1) Localizations of $D_0, E_0$ at subsets of $D_0 \setminus \{0\}$ are Dedekind domains containing $\R$. Evaluation at $(0, 0)$ sends every $p_k$ (hence all of $S_J$) to $1$ and $x$ to $0$, so $0 \ne x \notin D_J^\times$. For $J = \{0, \dots, N - 1\}$, $D_J = \R[x, y, p_0^{-1}, \dots, p_{N - 1}^{-1}]$.
+
+(2) Both $E_J' = D_J + D_J i$ and $\sigma_J$ extend from $E_0 = D_0 \oplus D_0 i$ and $\sigma_0$ since $\sigma_0$ fixes $S_J$, and $\{1, i\}$ is a $K_J$-basis of $L_J$ (writing $z / w = (z \sigma_J(w))/(w \sigma_J(w))$ with $w \sigma_J(w) \in D_J \setminus \{0\}$).
+
+(3) Clearly $E_J' = D_J[i]$ is integral over $D_J$; conversely, any $\alpha \in L_J$ integral over $D_J$ is integral over the integrally closed domain $E_J'$, so $\alpha \in E_J'$. Proposition~\ref{prop:descent} gives the cohomology isomorphism.
+\end{proof}
+
+For each $k \in J$, $p_k = (x - a_k)(x - \overline{a_k}) \in S_J$ makes $x - a_k$ and $x - \overline{a_k}$ units in $E_J'$.
+
+\begin{lemma}[Explicit generating cocycles]\label{lem:cocyc}
+Let $k_0, k \in J$.
+\begin{enumerate}
+\item (\leandecl{uCocycle}{4132}, \leandecl{uCocycle\_cross}{4216}.) With $q_{k_0, k} = x^2 + 1 + i(t_{k_0} - t_k) y + t_{k_0} t_k x \in E_0$, the element $u_{k_0, k} = (q_{k_0, k} / p_{k_0}) \cdot (x - \overline{a_{k_0}}) / (x - \overline{a_k})$ lies in $Z^1(\sigma_J, (E_J')^\times)$ and satisfies $u_{k_0, k} \ell_{k_0} (x - \overline{a_k}) = \ell_k (x - \overline{a_{k_0}})$.
+\item (\leandecl{wCocycle}{4278}, \leandecl{wCocycle\_cross}{4315}.) With $\omega_{k_0} = x^2 + 1 - 2 i t_{k_0} y - t_{k_0}^2 x \in E_0$, the element $w_{k_0} = \omega_{k_0} / (x - \overline{a_{k_0}})^2$ lies in $Z^1(\sigma_J, (E_J')^\times)$ and satisfies $w_{k_0} x (x - \overline{a_{k_0}})^2 = \ell_{k_0}^2$.
+\end{enumerate}
+\end{lemma}
+
+\begin{proof}
+(1) Using $y^2 = x(x^2 + 1)$, direct expansion gives $q_{k_0, k} \ell_{k_0} = p_{k_0} y - i t_k x p_{k_0} = p_{k_0} \ell_k$ (\leandecl{qNum\_mul\_ell}{4097}). Swapping $k_0$ and $k$ shows $(q_{k_0, k} p_{k_0}^{-1})(q_{k, k_0} p_k^{-1}) = 1$ in $E_J'$ (after cancelling $\ell_{k_0} \ne 0$), so $u_{k_0, k} \in (E_J')^\times$ and satisfies the cross-multiplied identity; multiplying by its $\sigma_J$-image and using $\ell_m \sigma_0(\ell_m) = x p_m$ yields $u_{k_0, k} \sigma_J(u_{k_0, k}) x p_{k_0} p_k = x p_k p_{k_0}$, whence $u_{k_0, k} \sigma_J(u_{k_0, k}) = 1$.
+
+(2) In $E_0$, $x \omega_{k_0} = y^2 - 2 i t_{k_0} x y - t_{k_0}^2 x^2 = \ell_{k_0}^2$. Multiplying by its $\sigma_0$-image gives $x^2 \omega_{k_0} \sigma_0(\omega_{k_0}) = x^2 p_{k_0}^2$, so $\omega_{k_0} \sigma_0(\omega_{k_0}) = (x - a_{k_0})^2 (x - \overline{a_{k_0}})^2$ (\leandecl{wNum\_mul\_sigma0}{4263}); dividing gives $w_{k_0} \sigma_J(w_{k_0}) = 1$, so $w_{k_0} \in Z^1(\sigma_J, (E_J')^\times)$ and $w_{k_0} x (x - \overline{a_{k_0}})^2 = \ell_{k_0}^2$.
+\end{proof}
+
+\begin{proof}[Proof of Theorem~\ref{thm:master} (\leandecl{cohomEquivFinsupp}{4489}) and consequences]
+By Lemma~\ref{lem:dj}, we compute $H^1(\sigma_J, (E_J')^\times)$. Every $c \in \C^\times$ with $c \overline{c} = 1$ lies in $B^1(\sigma_J, (E_J')^\times)$ (\leandecl{const\_norm\_one\_mem\_coboundary}{4352}): use Lemma~\ref{lem:proj}(3) for $c = -1$, and $c = \overline{z} z^{-1}$ with $z = 1 + \overline{c}$ for $c \ne -1$. Every $v \in (E_J')^\times$ has the form $v = g / s_1$ with $g \in E_0 \setminus \{0\}$, $s_1, s_2 \in S_J$, and $g \mid s_1 s_2$ in $E_0$ (\leandecl{unit\_EJ\_repr}{4332}). If $J = \emptyset$, then $S_\emptyset = \{1\}$ and $(E_\emptyset')^\times = \C^\times$ by Lemma~\ref{lem:coord}, so $H^1(\sigma_\emptyset, (E_\emptyset')^\times) = 1$.
+
+Assume $J \ne \emptyset$ and fix $k_0 \in J$. By Lemma~\ref{lem:proj}(3), a homomorphism $\varphi : \bigoplus_{k \in J} \Z / 2\Z \to H^1(\sigma_J, (E_J')^\times)$ is defined by sending the $k_0$-th generator to $[w_{k_0}]$ and the $k$-th generator ($k \in J \setminus \{k_0\}$) to $[u_{k_0, k}]$.
+
+\emph{Injectivity.} Suppose $w_{k_0}^{\varepsilon_0} \bigl(\prod_{k \in \mathcal{T}} u_{k_0, k}\bigr) v = \sigma_J(v)$ for $\varepsilon_0 \in \{0, 1\}$, a finite subset $\mathcal{T} \subseteq J \setminus \{k_0\}$, and $v = g / s_1 \in (E_J')^\times$ with $g \mid s_1 s_2$. Clearing denominators via Lemma~\ref{lem:cocyc} yields in $E_0$:
+\[
+\ell_{k_0}^{2 \varepsilon_0} \biggl(\prod_{k \in \mathcal{T}} \ell_k (x - \overline{a_{k_0}})\biggr) g = x^{\varepsilon_0} (x - \overline{a_{k_0}})^{2 \varepsilon_0} \biggl(\prod_{k \in \mathcal{T}} \ell_{k_0} (x - \overline{a_k})\biggr) \sigma_0(g).
+\]
+Choose a finite $\mathcal{K} \subseteq J$ containing $\{k_0\} \cup \mathcal{T}$ and the indices of all factors $p_l$ of $s_1 s_2$. Writing $(c_m, c_m', d_m, d_m')$ for the exponents of $(\pfrak_m, \pfrak_m^-, \overline{\pfrak_m}, \overline{\pfrak_m^-})$ in $g E_0$ (permuted to $(d_m, d_m', c_m, c_m')$ in $\sigma_0(g) E_0$), Lemma~\ref{lem:fact}(1) gives $c_m' = d_m'$ for all $m \in \mathcal{K}$, $\mathbf{1}_{m \in \mathcal{T}} + c_m = d_m$ for $m \ne k_0$, and $2 \varepsilon_0 + c_{k_0} = |\mathcal{T}| + d_{k_0}$. On the other hand, Lemma~\ref{lem:fact}(2) gives $c_m + d_m = c_m' + d_m' = 2 d_m'$ for all $m$ and $2 \mid \sum_{m \in \mathcal{K}} (d_m + d_m')$. Any $m \in \mathcal{T}$ would satisfy $2 c_m + 1 = 2 d_m'$, impossible; hence $\mathcal{T} = \emptyset$. Then $d_m = d_m'$ for $m \ne k_0$ and $d_{k_0} = d_{k_0}' + \varepsilon_0$, so $\sum_{m \in \mathcal{K}} (d_m + d_m') = \varepsilon_0 + 2 \sum_{m \in \mathcal{K}} d_m'$ is even, forcing $\varepsilon_0 = 0$.
+
+\emph{Surjectivity.} For $\qfrak \in \{\pfrak_k, \pfrak_k^-, \overline{\pfrak_k}, \overline{\pfrak_k^-}\}$, define $\nu_\qfrak : (E_J')^\times \to \Z$ by $\nu_\qfrak(g / s_1) = \ord_\qfrak(g E_0) - \ord_\qfrak(s_1 E_0)$ (see \leandecl{netValJ}{4410}). Given $u = g / s_1 \in Z^1(\sigma_J, (E_J')^\times)$ with $g \mid s_1 s_2$ supported over a finite $\mathcal{K} \subseteq J$ containing $k_0$, set $e_k = \nu_{\pfrak_k}(u)$, $e_k' = \nu_{\pfrak_k^-}(u)$, and $\mu_k = e_k - e_k'$. From $g \sigma_0(g) = s_1^2$ and equal $s_1$-multiplicity $n_k$ at the four slots over $k$, we get $\nu_{\overline{\pfrak_k}}(u) = -e_k$, $\nu_{\overline{\pfrak_k^-}}(u) = -e_k'$, and $\mu_k = 2 n_k - (\ord_{\overline{\pfrak_k}}(g E_0) + \ord_{\overline{\pfrak_k^-}}(g E_0))$, so $\sum_{k \in \mathcal{K}} \mu_k = 2 r$ ($r \in \Z$) by Lemma~\ref{lem:fact}(2). Set $b = \prod_{k \in \mathcal{K}} (\sigma_J(x - a_k)(x - a_k)^{-1})^{e_k'} \in B^1(\sigma_J, (E_J')^\times)$ and $u_* = w_{k_0}^r \prod_{k \in \mathcal{K} \setminus \{k_0\}} u_{k_0, k}^{\mu_k} \in Z^1(\sigma_J, (E_J')^\times)$. By Lemmas~\ref{lem:fact}(1) and~\ref{lem:cocyc}, both $u b$ and $u_*$ have slot valuations $(\mu_k, 0, -\mu_k, 0)$ for $k \in \mathcal{K}$ (using $2 r - \sum_{k \ne k_0} \mu_k = \mu_{k_0}$) and $(0, 0, 0, 0)$ for $k \notin \mathcal{K}$. Thus $\delta = u b u_*^{-1} \in Z^1(\sigma_J, (E_J')^\times)$ has $\nu_\qfrak(\delta) = 0$ at all slots in $S_J$, forcing $\delta \in E_0^\times = \C^\times$ with $\delta \overline{\delta} = 1$, so $[\delta] = 1$ and $[u] = [u_*] \in \im(\varphi)$.
+
+Specializing to $J = \N$ and $J = \{0, \dots, N - 1\}$ (via \leandecl{finsuppUnivEquiv}{5367} and \leandecl{finsuppRangeEquivFun}{5371}) gives Theorems~\ref{thm:inf} and~\ref{thm:fin}, and the standard basis embedding $\N \hookrightarrow \bigoplus_{n \in \N} \Z / 2\Z$ yields Corollary~\ref{cor:mo}.
+\end{proof}
+
+\section{Concluding Remarks and Lean~4 Formalization}\label{sec:lean}
+
+\begin{remark}[Uncountable kernels and constant base units]\label{rem:ext}
+(1) Choosing by transfinite recursion a family $(t_\alpha)_{\alpha \in \kappa}$ of algebraically independent parameters in $(0, 1)$ for any cardinal $\kappa \le 2^{\aleph_0}$, the same localization of $\R[W]$ produces an unramified quadratic extension of characteristic-zero Dedekind domains with capitulation kernel $\bigoplus_{\alpha \in \kappa} \Z / 2\Z$.
+
+(2) In Theorem~\ref{thm:inf}, $\Cl(D)$ has infinitely generated $2$-torsion and $E^\times / \C^\times$ is infinitely generated, matching both necessary conditions in~\cite{MO241808} in the minimal cyclic Galois degree $[L : K] = 2$. Moreover, passing to the Dedekind overring $\widetilde{D} \subset K$ of functions regular away from $\{\infty\} \cup \{Q_k, \overline{Q_k} : k \in \N\}$ eliminates all nonconstant base units ($\widetilde{D}^\times = \R^\times$, as $\sum_k c_k(Q_k + \overline{Q_k}) = \sum_k 2 c_k Q_k + (\sum_k c_k) T = O$ forces $c_k = 0$), while $\widetilde{E}^\times / \C^\times$ is free abelian of countably infinite rank generated by $w_0$ and $\{u_{0, k} : k \ge 1\}$ (on which $\sigma$ acts by inversion) and $\ker(\Cl(\widetilde{D}) \to \Cl(\widetilde{E})) \cong \bigoplus_{n \in \N} \Z / 2\Z$.
+\end{remark}
+
+All definitions and proofs in Sections~\ref{sec:descent}--\ref{sec:main} are mechanized in Lean~4 in the single file \texttt{Mathoverflow241808.lean} (5,526 lines, 11 Mathlib imports, $257$ declarations: the $4$ public theorems in namespace \texttt{Mathoverflow241808} and $253$ private helpers), summarized in Table~\ref{tab:structure}. The code compiles with zero warnings under \texttt{-DwarningAsError=true} and the Mathlib standard linter set (\texttt{-Dweak.linter.\allowbreak mathlibStandardSet=true}) at default heartbeat limits, uses zero \texttt{sorry}, \texttt{decide}, or \texttt{native\_decide}, depends solely on \texttt{propext}, \texttt{Classical.choice}, and \texttt{Quot.sound}, and passes mechanical statement verification against \texttt{Challenge.lean} via \texttt{comparator}.
+
+\begin{table}[ht]
+\centering
+\caption{Modular decomposition of \texttt{Mathoverflow241808.lean} ($257$ declarations).}\label{tab:structure}
+\small
+\begin{tabular}{@{}lcrl@{}}
+\toprule
+Component & Lines & Decls & Principal declarations \\
+\midrule
+1.\ Quadratic Galois descent & 1--462 & 16 & \texttt{UnitCohom}, \texttt{capitulationEquivCohom} \\
+2.\ Formal-pole non-torsion & 463--1125 & 35 & \texttt{hasFormalPole\_nsmul}, \texttt{coordEvalAlgHom} \\
+3.\ Twisted points $Q_n$ & 1126--2104 & 46 & \texttt{qBarPt\_eq\_qPt\_add\_tPt}, \texttt{qPt\_tPt\_relation} \\
+4.\ Rings $D_0$, $E_0$ & 2105--3439 & 82 & \texttt{wCoord\_isDedekindDomain}, \texttt{span\_ellElem} \\
+5.\ Localized family $D_J$ & 3440--5386 & 74 & \texttt{uCocycle}, \texttt{wCocycle}, \texttt{cohomEquivFinsupp} \\
+6.\ Public main theorems & 5387--5526 & 4 & \texttt{finite\_rank\_*}, \texttt{mathoverflow\_241808} \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\begin{thebibliography}{99}
+\raggedright
+
+\bibitem{Artin1929}
+E.~Artin, \emph{Idealklassen in Oberk\"orpern und allgemeines Reziprozit\"atsgesetz}, Abh.\ Math.\ Sem.\ Univ.\ Hamburg \textbf{7} (1929), no.~1, 46--51, \href{https://doi.org/10.1007/BF02941159}{doi:10.1007/BF02941159}.
+
+\bibitem{Claborn1965}
+L.~Claborn, \emph{Dedekind domains and rings of quotients}, Pacific J.\ Math.\ \textbf{15} (1965), no.~1, 59--64, \href{https://doi.org/10.2140/pjm.1965.15.59}{doi:10.2140/pjm.1965.15.59}.
+
+\bibitem{Claborn1966}
+L.~Claborn, \emph{Every abelian group is a class group}, Pacific J.\ Math.\ \textbf{18} (1966), no.~2, 219--222, \href{https://doi.org/10.2140/pjm.1966.18.219}{doi:10.2140/pjm.1966.18.219}.
+
+\bibitem{Clark2009}
+P.~L.~Clark, \emph{Elliptic Dedekind domains revisited}, Enseign.\ Math.~(2) \textbf{55} (2009), no.~3--4, 213--225, \href{https://doi.org/10.4171/LEM/55-3-1}{doi:10.4171/LEM/55-3-1}.
+
+\bibitem{CornellRosen1988}
+G.~Cornell and M.~Rosen, \emph{The class group of an absolutely Abelian $l$-extension}, Illinois J.\ Math.\ \textbf{32} (1988), no.~3, 453--461, \href{https://doi.org/10.1215/ijm/1255988997}{doi:10.1215/ijm/1255988997}.
+
+\bibitem{Fossum1973}
+R.~M.~Fossum, \emph{The Divisor Class Group of a Krull Domain}, Ergebnisse der Mathematik und ihrer Grenzgebiete, Band~74, Springer-Verlag, New York--Heidelberg, 1973, \href{https://doi.org/10.1007/978-3-642-88405-4}{doi:10.1007/978-3-642-88405-4}.
+
+\bibitem{Hilbert1897}
+D.~Hilbert, \emph{Die Theorie der algebraischen Zahlk\"orper}, Jahresber.\ Deutsch.\ Math.-Verein.\ \textbf{4} (1897), 175--546.
+
+\bibitem{LeedhamGreen1972}
+C.~R.~Leedham-Green, \emph{The class group of Dedekind domains}, Trans.\ Amer.\ Math.\ Soc.\ \textbf{163} (1972), 493--500, \href{https://doi.org/10.1090/S0002-9947-1972-0292806-4}{doi:10.1090/S0002-9947-1972-0292806-4}.
+
+\bibitem{Rosen1973}
+M.~Rosen, \emph{$S$-units and $S$-class group in algebraic function fields}, J.\ Algebra \textbf{26} (1973), no.~1, 98--108, \href{https://doi.org/10.1016/0021-8693(73)90036-7}{doi:10.1016/0021-8693(73)90036-7}.
+
+\bibitem{Rosen1976}
+M.~Rosen, \emph{Elliptic curves and Dedekind domains}, Proc.\ Amer.\ Math.\ Soc.\ \textbf{57} (1976), no.~2, 197--201, \href{https://doi.org/10.1090/S0002-9939-1976-0417190-3}{doi:10.1090/S0002-9939-1976-0417190-3}.
+
+\bibitem{Samuel1964}
+P.~Samuel, \emph{Lectures on Unique Factorization Domains}, notes by M.~Pavman Murthy, Tata Institute of Fundamental Research Lectures on Mathematics, no.~30, Tata Institute of Fundamental Research, Bombay, 1964.
+
+\bibitem{Silverman2009}
+J.~H.~Silverman, \emph{The Arithmetic of Elliptic Curves}, 2nd ed., Graduate Texts in Mathematics, vol.~106, Springer, Dordrecht, 2009, \href{https://doi.org/10.1007/978-0-387-09494-6}{doi:10.1007/978-0-387-09494-6}.
+
+\bibitem{MO241808}
+B.~L.~Weiss, \emph{Capitulation of ideal classes in general Dedekind Domains}, MathOverflow Question~241808 (asked June~9, 2016), \url{https://mathoverflow.net/questions/241808}.
+
+\end{thebibliography}
+
+\end{document}

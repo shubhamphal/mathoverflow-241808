@@ -1,0 +1,141 @@
+# yaml-language-server: $schema=https://raw.githubusercontent.com/mathlib-initiative/formalization.yaml/main/schema/formalization.schema.json
+version: "v0.4"
+
+project:
+  name: "Infinite Capitulation Kernels in Quadratic Extensions of Dedekind Domains (MathOverflow 241808)"
+  description: >-
+    Complete, self-contained Lean 4 affirmative resolution of MathOverflow
+    question 241808 (posed by Benjamin L. Weiss on June 9, 2016), with companion
+    AMS LaTeX paper in paper/mathoverflow_241808.tex. Proves that there exist a
+    characteristic-zero Dedekind domain D (not a field, so with perfect fraction
+    field K) and a quadratic field extension L / K (finrank K L = 2) whose
+    integral closure E of D in L is an everywhere unramified torsion-free
+    Dedekind domain with capitulation kernel ker(Cl(D) -> Cl(E)) isomorphic to
+    the countably infinite elementary abelian 2-group Multiplicative
+    (Nat ->_0 ZMod 2), obtained by localizing R[X, Y] / (Y^2 - X^3 - X) at
+    irreducible quadratics X^2 + t_k^2 X + 1 giving Z-independent twisted
+    complex points on Y^2 = X^3 + X; also realizes Multiplicative
+    (Fin N -> ZMod 2) of order 2^N on finitely generated R-algebra Dedekind
+    domains for every N : Nat and formalizes unramified quadratic Galois descent
+    for ideal class groups.
+  authors:
+    - "Shubham Milind Phal"
+    - "Gemini (Google DeepMind)"
+  license: "Apache-2.0"
+  responsible_maintainers:
+    - "Shubham Milind Phal"
+
+classification:
+  arxiv: ["math.AC", "math.NT"]
+  msc2020: ["11R29", "13F05", "11G05", "13B22", "14H52"]
+
+sources:
+  - title: "Infinite Capitulation Kernels in Quadratic Extensions of Dedekind Domains"
+    authors:
+      - "Shubham Milind Phal"
+      - "Gemini (Google DeepMind)"
+    type: "original-proof"
+    location: "paper/mathoverflow_241808.tex"
+    relationship: "other"
+    note: "Original unconditional affirmative resolution of MathOverflow question 241808 by localizing the real elliptic Dedekind domain R[X, Y] / (Y^2 - X^3 - X) at quadratics X^2 + t_k^2 X + 1 corresponding to Z-independent twisted complex points Q_k with conj(Q_k) = Q_k + (0, 0), realizing both Multiplicative (Nat ->_0 ZMod 2) and (on finitely generated R-algebras) Multiplicative (Fin N -> ZMod 2) for every N >= 0 as quadratic capitulation kernels via unramified quadratic Galois descent, formalized in Mathoverflow241808.lean with AMS paper paper/mathoverflow_241808.{tex,pdf}."
+    license: "Apache-2.0"
+    author_endorsement: "participated"
+  - title: "Capitulation of ideal classes in general Dedekind Domains"
+    authors:
+      - "Benjamin L. Weiss"
+    type: "website"
+    location: "https://mathoverflow.net/questions/241808"
+    relationship: "background"
+    note: "Source MathOverflow question 241808 (asked June 9, 2016 under display name Ben Weiss), asking whether the capitulation kernel ker(Cl(D) -> Cl(E)) of a Dedekind domain D with (perfect) fraction field K in the integral closure E of D in a finite extension L / K can be infinite."
+    license: "CC-BY-SA-4.0"
+    author_endorsement: "not-contacted"
+  - title: "The Divisor Class Group of a Krull Domain"
+    authors:
+      - "Robert M. Fossum"
+    type: "book"
+    location: "Ergebnisse der Mathematik und ihrer Grenzgebiete, Band 74, Springer-Verlag, New York-Heidelberg, 1973"
+    relationship: "background"
+    note: "Classical Galois descent relating ker(Cl(D) -> Cl(E)) to H^1(G, E^x) (Chapter IV, Section 16, Theorem 16.1, following Samuel 1964), formalized directly for unramified quadratic extensions E = D[j] (j^2 = -1, 2 in D^x)."
+    license: "unknown"
+    author_endorsement: "not-contacted"
+  - title: "Elliptic curves and Dedekind domains"
+    authors:
+      - "Michael Rosen"
+    type: "paper"
+    location: "Proceedings of the American Mathematical Society 57 (1976), no. 2, 197-201"
+    relationship: "background"
+    note: "Background on elliptic Dedekind domains obtained as overrings of affine coordinate rings of elliptic curves."
+    license: "unknown"
+    author_endorsement: "not-contacted"
+
+status:
+  scope: >-
+    Complete, self-contained proof over 11 Mathlib imports (with zero custom
+    public definitions) of the affirmative resolution mathoverflow_241808 of
+    MathOverflow question 241808, the exact infinite structure theorem
+    infinite_capitulationKernel_equiv (ker(Cl(D) -> Cl(E)) isomorphic to
+    Multiplicative (Nat ->_0 ZMod 2) with CharZero D, not IsField D,
+    finrank K L = 2, and E a Dedekind domain), the finite-type realization
+    finite_rank_capitulationKernel (ker(Cl(D) -> Cl(E)) isomorphic to
+    Multiplicative (Fin N -> ZMod 2) on a finitely generated R-algebra Dedekind
+    domain for every N : Nat), and unramified quadratic Galois descent
+    capitulationKernel_equiv_cohomology.
+  sorry_count: 0
+  sorry_in_definitions: 0
+  axioms: ["propext", "Classical.choice", "Quot.sound"]
+
+automation:
+  methods:
+    - method: "agent"
+      models: ["Gemini"]
+      framework: "Google DeepMind multi-agent proving harness"
+      tool_setup: "Gemini multi-agent system performing mathematical proof discovery, Lean 4 formalization, independent referee and comparator verification, and companion AMS LaTeX paper authoring."
+      cost:
+        wall_time: "approximately 1 hour end-to-end"
+        spend_usd: "not tracked"
+        hardware: "cloud compute"
+      prompting_notes: "Problem sourced from MathOverflow question 241808 (Benjamin L. Weiss, 2016); formalized directly against Mathlib's ClassGroup.extendedHom without custom public definitions, sorry, decide tactic, native_decide, heartbeat overrides, or custom axioms, and audited independently."
+  spend_usd: "not tracked"
+  notes: "Human author directed problem selection, prior-art verification, and submission review; Gemini agents constructed the localized real elliptic curve example and formal-pole non-torsion argument, wrote Mathoverflow241808.lean, and prepared paper/mathoverflow_241808.tex."
+
+fidelity:
+  divergences: >-
+    None. All four exported theorems are stated directly in terms of Mathlib's
+    IsDedekindDomain, IsFractionRing, Module.Finite, integralClosure, and
+    MonoidHom.ker (ClassGroup.extendedHom D (integralClosure D L)), with zero
+    custom public definitions. The constructed domain D satisfies CharZero D
+    (hence K is perfect, matching Weiss's primary setting) and not IsField D,
+    L / K is quadratic (Module.finrank K L = 2), and E = integralClosure D L is
+    a torsion-free Dedekind domain over D. The secondary question noted at the
+    end of MathOverflow 241808 on finitely generated base unit groups is
+    distinct and outside scope.
+
+review:
+  status: "self-assessed"
+  reviewers:
+    - "Shubham Milind Phal"
+  notes: "Verified via the Lean 4 kernel and comparator across all four exported theorems (zero sorry, zero decide tactic or native_decide, zero maxHeartbeats overrides, zero custom public definitions, strictly standard axioms propext, Classical.choice, and Quot.sound), verbatim fidelity audit against MathOverflow question 241808, independent verification of all elliptic-curve, formal-pole, and unit-cocycle identities, and programmatic declaration-level alignment check against paper/mathoverflow_241808.tex."
+
+alignment:
+  namespace: "Mathoverflow241808"
+  statements:
+    - source: "Corollary 1.6 (paper/mathoverflow_241808.tex); affirmative resolution of MathOverflow question 241808"
+      lean: "Mathoverflow241808.mathoverflow_241808"
+      module: "Mathoverflow241808"
+      status: "proved"
+      note: "Proves that MonoidHom.ker (ClassGroup.extendedHom D (integralClosure D L)) is not always finite for a Dedekind domain D with fraction field K and finite extension L / K."
+    - source: "Theorem 1.4 (paper/mathoverflow_241808.tex); exact countably infinite quadratic capitulation kernel"
+      lean: "Mathoverflow241808.infinite_capitulationKernel_equiv"
+      module: "Mathoverflow241808"
+      status: "proved"
+      note: "Constructs a characteristic-zero Dedekind domain D (not a field), fraction field K, and quadratic extension L / K (finrank K L = 2) with Dedekind integral closure E and capitulation kernel isomorphic to Multiplicative (Nat ->_0 ZMod 2)."
+    - source: "Theorem 1.5 (paper/mathoverflow_241808.tex); arbitrary finite 2-rank on finitely generated R-algebra Dedekind domains"
+      lean: "Mathoverflow241808.finite_rank_capitulationKernel"
+      module: "Mathoverflow241808"
+      status: "proved"
+      note: "For every N : Nat, constructs a finitely generated R-algebra Dedekind domain D (CharZero D, not IsField D) and quadratic extension L / K (finrank K L = 2) with Dedekind integral closure E and capitulation kernel isomorphic to Multiplicative (Fin N -> ZMod 2)."
+    - source: "Proposition 1.2 (paper/mathoverflow_241808.tex); unramified quadratic Galois descent (after Samuel 1964 and Fossum 1973)"
+      lean: "Mathoverflow241808.capitulationKernel_equiv_cohomology"
+      module: "Mathoverflow241808"
+      status: "proved"
+      note: "Establishes ker(ClassGroup.extendedHom D E) isomorphic to Z^1(sigma, E^x) / B^1(sigma, E^x) for any torsion-free quadratic extension of Dedekind domains E = D[j] with j^2 = -1, 2 in D^x, and involution sigma fixing D and negating j."
